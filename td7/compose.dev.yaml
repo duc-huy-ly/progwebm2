@@ -1,6 +1,6 @@
 services:
   api:
-    build: 
+    build:
       context: ./api
       dockerfile: Dockerfile.dev
     ports:
@@ -23,6 +23,15 @@ services:
       - mongodb_data:/data/db
   redis:
     image: redis:7.0
-
+  front:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./front/src:/app/src
+    depends_on:
+      - api
 volumes:
   mongodb_data:
