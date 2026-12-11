@@ -8,10 +8,12 @@ services:
     environment:
       - MONGO_URI=mongodb://mongodb:27017
       - DB_NAME=td7
+      - REDIS_URL=redis://redis:6379
     volumes:
       - ./src:/app/src
     depends_on:
       - mongodb
+      - redis
 
   mongodb:
     image: mongo:8.0
@@ -19,6 +21,9 @@ services:
       - MONGO_INITDB_DATABASE=td7
     volumes:
       - mongodb_data:/data/db
+  redis:
+    image: redis:7.0
+
 
 volumes:
   mongodb_data:
