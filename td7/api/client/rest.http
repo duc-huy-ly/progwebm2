@@ -1,11 +1,36 @@
-###
-GET http://localhost:3000/contacts
+@base = http://localhost:3000
+@email = your-test-email@example.com
+@password = your-test-password
 
-###
-POST http://localhost:3000/contact
+### Register a test user (skip if you already have one)
+POST {{base}}/api/auth/register
 Content-Type: application/json
 
 {
-    "name" : "Alice",
-    "email" : "alice@foo.com"
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Log in
+# @name login
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Get contacts
+GET {{base}}/api/contacts
+Authorization: Bearer {{login.response.body.token}}
+
+### Create a test contact
+POST {{base}}/api/contacts
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "name": "Cache Test",
+  "age": 25
 }
