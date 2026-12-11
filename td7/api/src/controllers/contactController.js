@@ -1,15 +1,19 @@
 import Contact from '../models/contactModel.js';
 import redisClient from '../config/redis.js';
+function contactKey(id) {
+    return `contact:${id}`;
+}
 
 const CONTACT_KEY = 'contacts';
 
-async function invalidateCache() {
+async function invalidateCache(id) {
     if (!redisClient.isReady) {
         console.error('Redis client is not ready');
         return;
     }
+    const keys = id ? [contactKey(id)] : [CONTACT_KEY];
     try {
-        await redisClient.del(CONTACT_KEY);
+        await redisClient.del(keys);
     } catch (err) {
         console.error('Error invalidating cache', err);
     }
@@ -53,14 +57,40 @@ export async function getAllContacts() {
 
 // Get contact by Id
 export async function getContactById(id) {
+    const key = contactKey(id);
+
+    if (redisClient.isReady) {
+        try {
+            const cached = await redisClient.get(key);
+            if (cached !== null) {
+                return JSON.parse(cached);
+            }
+        } catch (err) {
+            console.error('Error fetching contact from cache', err);
+        }
+    }
+
     try {
         const contact = await Contact.findById(id);
         if (!contact) {
-            return { success: false, message: "Contact not found" };
+            return { success: false, message: 'Contact not found' };
         }
-        return { success: true, data: contact };
+
+        const response = { success: true, data: contact };
+
+        if (redisClient.isReady) {
+            try {
+                await redisClient.set(key, JSON.stringify(response), {
+                    expiration: { type: 'EX', value: 300 },
+                });
+            } catch (err) {
+                console.error('Error caching contact', err);
+            }
+        }
+
+        return response;
     } catch (err) {
-        return { success: false, message: "Error finding contact " + err };
+        return { success: false, message: 'Error finding contact ' + err };
     }
 }
 
@@ -86,7 +116,7 @@ export async function updateContact(id, name = null, age = null) {
         if (name !== null) contact.name = name;
         if (age !== null) contact.age = age;
         await contact.save();
-        await invalidateCache();
+        await invalidateCache(id);
         return { success: true, data: contact };
     } catch (err) {
         return { success: false, message: "Error updating contact " + err };
@@ -101,7 +131,7 @@ export async function removeContact(id) {
         if (!contact) {
             return { success: false, message: "Contact not found" };
         }
-        await invalidateCache();
+        await invalidateCache(id);
         return { success: true, message: "Contact deleted successfully" };
     } catch (err) {
         return { success: false, message: "Error deleting contact " + err };
