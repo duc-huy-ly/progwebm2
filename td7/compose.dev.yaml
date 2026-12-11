@@ -1,14 +1,15 @@
 services:
   api:
     build: 
-      dockerfile: Dockerfile
+      context: ./api
+      dockerfile: Dockerfile.dev
     ports:
       - "3000:80"
     environment:
       - MONGO_URI=mongodb://mongodb:27017
       - DB_NAME=td7
     volumes:
-      - ./src:/app/src
+      - ./api/src:/app/src
     depends_on:
       - mongodb
 
